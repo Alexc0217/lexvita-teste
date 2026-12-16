@@ -46,6 +46,8 @@ export interface RateLimitRepository {
 }
 
 export interface ReplayRepository {
+  /** Returns true if this messageId was already marked as seen. Does not mark it. */
+  isKnown(messageId: string): Promise<boolean>;
   /** Returns true if this messageId is new. Marks it as seen atomically. */
   checkAndMark(messageId: string): Promise<boolean>;
 }

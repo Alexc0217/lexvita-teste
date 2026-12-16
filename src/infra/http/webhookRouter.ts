@@ -34,14 +34,21 @@ export function createWebhookRouter(services: AppServices, hmacSecret: string): 
       const body = parseBody(webhookBodySchema, req.body);
 
       // A known message_id is acknowledged without reprocessing (idempotent retries).
-      const isNew = await services.replayRepo.checkAndMark(body.message_id);
-      if (!isNew) {
+      // Checked before the rate limit so duplicates do not consume the sender's quota.
+      if (await services.replayRepo.isKnown(body.message_id)) {
         res.status(200).json({ ok: true });
         return;
       }
 
-      // Checked after replay so duplicates do not consume the sender's quota.
+      // Enforced before marking the id as seen: a 429'd message stays unmarked, so the
+      // provider's later retry is processed instead of being acked as a duplicate.
       await enforceRateLimit(services.rateLimitRepo, body.from);
+
+      // Atomic mark: if a concurrent duplicate won the race, ack without reprocessing.
+      if (!(await services.replayRepo.checkAndMark(body.message_id))) {
+        res.status(200).json({ ok: true });
+        return;
+      }
 
       const result = await processInboundMessage({ phone: body.from, text: body.text }, services);
       res.status(200).json({ reply: result.reply });

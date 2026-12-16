@@ -107,17 +107,11 @@ export class OpenAICompatLlm implements LlmPort {
 
     const toolCall = choice.message.tool_calls?.[0];
     if (toolCall) {
-      let args: Record<string, unknown> = {};
-      try {
-        args = JSON.parse(toolCall.function.arguments) as Record<string, unknown>;
-      } catch {
-        // malformed args — still invoke with empty args (security: tool ignores them anyway)
-      }
       return {
         type: 'tool_call',
         toolCallId: toolCall.id,
         toolName: toolCall.function.name,
-        args,
+        args: parseToolArgs(toolCall.function.arguments),
       };
     }
 
@@ -126,6 +120,22 @@ export class OpenAICompatLlm implements LlmPort {
       content: choice.message.content ?? '',
     };
   }
+}
+
+/**
+ * Tool arguments must be a JSON object. Malformed JSON, `null`, arrays or primitives become
+ * `{}` (security: the executor ignores args anyway, but callers may read keys from them).
+ */
+function parseToolArgs(raw: string): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // fall through
+  }
+  return {};
 }
 
 function toOpenAIMessages(messages: LlmMessage[]): OpenAIMessage[] {

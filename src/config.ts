@@ -2,11 +2,17 @@ import { z } from 'zod';
 
 const DEV_HMAC_DEFAULT = 'dev-hmac-secret-change-me';
 
-/** Parses "true"/"false" env strings. `z.coerce.boolean()` would turn "false" into true. */
-const booleanFromEnv = z
-  .enum(['true', 'false'])
-  .transform((value) => value === 'true')
-  .optional();
+/**
+ * Parses "true"/"false" env strings. `z.coerce.boolean()` would turn "false" into true.
+ * An empty value (e.g. `${VAR:-}` in docker compose) counts as unset.
+ */
+const booleanFromEnv = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),

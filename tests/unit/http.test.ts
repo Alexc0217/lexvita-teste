@@ -129,8 +129,8 @@ describe('HTTP app', () => {
       const { app } = makeTestApp(new ScriptedFakeLlm([]), {}, { demoChatEnabled: true });
       const statuses: number[] = [];
       for (let i = 0; i < 11; i++) {
-        // An exhausted script makes the model throw (500), which is fine here: we only
-        // care that the 11th request is cut off before reaching it.
+        // An exhausted script makes the model throw, which becomes a handoff (200). We only
+        // care that the 11th request is cut off with 429 before reaching the model.
         const res = await supertest(app)
           .post('/chat')
           .send({ phone: MARIANA_PHONE, message: 'oi' });

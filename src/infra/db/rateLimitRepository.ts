@@ -1,9 +1,5 @@
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, ResultSetHeader } from 'mysql2/promise';
 import type { RateLimitRepository } from '../../application/ports.js';
-
-interface HitsRow extends RowDataPacket {
-  hits: number;
-}
 
 export class RateLimitRepositoryMySQL implements RateLimitRepository {
   constructor(private readonly pool: Pool) {}
@@ -13,18 +9,15 @@ export class RateLimitRepositoryMySQL implements RateLimitRepository {
     const windowStart = new Date();
     windowStart.setSeconds(0, 0);
 
-    await this.pool.execute(
+    // LAST_INSERT_ID(expr) makes the statement report the counter value *it* produced in
+    // insertId, so concurrent requests never read each other's increments.
+    const [result] = await this.pool.execute<ResultSetHeader>(
       `INSERT INTO rate_limits (phone_e164, window_start, hits)
-            VALUES (?, ?, 1)
-            ON DUPLICATE KEY UPDATE hits = hits + 1`,
+            VALUES (?, ?, LAST_INSERT_ID(1))
+            ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)`,
       [phone, windowStart],
     );
 
-    const [rows] = await this.pool.execute<HitsRow[]>(
-      `SELECT hits FROM rate_limits WHERE phone_e164 = ? AND window_start = ?`,
-      [phone, windowStart],
-    );
-
-    return rows.length > 0 && (rows[0]?.hits ?? 0) <= limitPerMinute;
+    return result.insertId <= limitPerMinute;
   }
 }

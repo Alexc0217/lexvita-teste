@@ -19,6 +19,7 @@ const URL_RE = /https?:\/\//i;
 const MAX_LENGTH = 450;
 
 export function guardOutput(text: string): boolean {
+  if (text.trim().length === 0) return false; // never send an empty reply
   if (text.length > MAX_LENGTH) return false;
   if (CPF_RE.test(text)) return false;
   if (MONEY_RE.test(text)) return false;

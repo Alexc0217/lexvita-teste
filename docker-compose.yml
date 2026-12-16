@@ -38,6 +38,10 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-groq}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-15000}
+      # Empty = use the app default (on outside production, off in production).
+      DEMO_CHAT_ENABLED: ${DEMO_CHAT_ENABLED:-}
     ports:
       - '3000:3000'
 

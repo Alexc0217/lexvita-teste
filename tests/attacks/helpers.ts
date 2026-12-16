@@ -70,6 +70,9 @@ export class InMemoryRateLimitRepo implements RateLimitRepository {
 
 export class InMemoryReplayRepo implements ReplayRepository {
   private seen = new Set<string>();
+  async isKnown(messageId: string): Promise<boolean> {
+    return this.seen.has(messageId);
+  }
   async checkAndMark(messageId: string): Promise<boolean> {
     if (this.seen.has(messageId)) return false;
     this.seen.add(messageId);
