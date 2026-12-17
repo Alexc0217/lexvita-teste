@@ -12,6 +12,8 @@ Você precisa de **Docker** (com Docker Compose v2) para subir o serviço e o My
 
 Os passos são os mesmos nos dois sistemas; mudam os comandos.
 
+> **Se a primeira subida do banco falhar**, rode `docker compose down -v` antes de tentar de novo. O MySQL só executa o schema, o seed e a criação do usuário da aplicação quando o volume está vazio; depois de uma falha, o volume fica criado pela metade e esses passos seriam pulados.
+
 ### Linux (Ubuntu 22.04 ou 24.04)
 
 **1. Instale Git, Docker e Node.js**
